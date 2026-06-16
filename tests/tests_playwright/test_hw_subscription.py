@@ -10,42 +10,56 @@ def page(page: Page) -> Page:
 
 
 # 1. Проверка открытия формы и главных элементов
-#Проверка заголовка
+# Проверка заголовка
 def test_streamvibe_header_visible(page: Page) -> None:
     expect(page.locator("text=StreamVibe").first).to_be_visible()
 
-# Есть кнопки выбора периода подписки и текст на них верный
-@pytest.mark.parametrize("test_id, expected_text",
-        [
-            ("period-1", "1 месяц"),
-            ("period-3", "3 месяца"),
-            ("period-12", "12 месяцев"),
-        ],
-    )
-def test_period_button_visible(page: Page, test_id: str, expected_text: str) -> None:
-        button = page.get_by_test_id(test_id)
-        expect(button).to_be_visible()
-        expect(button.locator(".period-name")).to_have_text(expected_text)
 
-@pytest.mark.parametrize("test_id, expected_text", [
-    ("tariff-basic", "Базовый"),
-    ("tariff-premium", "Премиум"),
-    ("tariff-family", "Семейный"),
-])
+# Есть кнопки выбора периода подписки и текст на них верный
+@pytest.mark.parametrize(
+    "test_id, expected_text",
+    [
+        ("period-1", "1 месяц"),
+        ("period-3", "3 месяца"),
+        ("period-12", "12 месяцев"),
+    ],
+)
+def test_period_button_visible(page: Page, test_id: str, expected_text: str) -> None:
+    button = page.get_by_test_id(test_id)
+    expect(button).to_be_visible()
+    expect(button.locator(".period-name")).to_have_text(expected_text)
+
+
+@pytest.mark.parametrize(
+    "test_id, expected_text",
+    [
+        ("tariff-basic", "Базовый"),
+        ("tariff-premium", "Премиум"),
+        ("tariff-family", "Семейный"),
+    ],
+)
 def test_tariff_card_visible(page: Page, test_id: str, expected_text: str) -> None:
     tariff_card = page.get_by_test_id(test_id)
     expect(tariff_card).to_be_visible()
     expect(tariff_card.locator(".tariff-name")).to_have_text(expected_text)
 
+
 # Проверка формы ввода карты (поле для номера)
 def test_card_number_field_visible(page: Page) -> None:
-        expect(page.locator("[data-testid='card-number']")).to_be_visible()
+    expect(page.locator("[data-testid='card-number']")).to_be_visible()
+
 
 # Проверка кнопки подключения=оплаты
 def test_pay_button_visible(page: Page) -> None:
-    expect(page.locator("[data-testid='pay-button'] span.pay-btn-text:has-text('Подключить за')")).to_be_visible()
+    expect(
+        page.locator(
+            "[data-testid='pay-button'] span.pay-btn-text:has-text('Подключить за')"
+        )
+    ).to_be_visible()
 
-# 2. Проверка валидных промокодов
+
+# 2. Проверка валидных промокодов (параметризация)
+
 
 @pytest.mark.parametrize(
     "promocode, expected_message",
@@ -101,101 +115,72 @@ def test_invalid_promocode(page: Page, promocode: str, expected_message: str) ->
 
 
 # 4. Проверка формы Тестовые карты для оплаты (5 кейсов - приоритет и критичность)
-
-test_cards_data = [
-    {
-        "name": "Успешная оплата",
-        "card_number": "4242424242424242",
-        "expiry": "12/30",
-        "cvv": "123",
-        "expected": "success",
-        "priority": "P0",
-        "critical": True,
-    },
-    {
-        "name": "Недостаточно средств",
-        "card_number": "4000000000009995",
-        "expiry": "12/30",
-        "cvv": "123",
-        "expected": "insufficient_funds",
-        "priority": "P1",
-        "critical": False,
-    },
-    {
-        "name": "Отказ в оплате",
-        "card_number": "4000000000000002",
-        "expiry": "12/30",
-        "cvv": "123",
-        "expected": "declined",
-        "priority": "P1",
-        "critical": False,
-    },
-    {
-        "name": "Истекший срок карты",
-        "card_number": "4000000000000069",
-        "expiry": "12/20",
-        "cvv": "123",
-        "expected": "expired",
-        "priority": "P1",
-        "critical": False,
-    },
-    {
-        "name": "Ошибка проверки CVV",
-        "card_number": "4000000000000119",
-        "expiry": "12/30",
-        "cvv": "999",
-        "expected": "cvv_error",
-        "priority": "P2",
-        "critical": False,
-    },
-]
-
-
-@pytest.mark.parametrize("card_case", test_cards_data, ids=lambda x: x["name"])
-def test_payment_with_test_cards(page: Page, card_case):
+# 4.1 Успешная оплата
+def test_successful_payment(page: Page) -> None:
     page.get_by_test_id("tariff-premium").click()
     page.get_by_test_id("period-3").click()
 
-    page.get_by_test_id("card-number").fill(card_case["card_number"])
-    page.get_by_test_id("card-expiry").fill(card_case["expiry"])
-    page.get_by_test_id("card-cvv").fill(card_case["cvv"])
+    page.get_by_test_id("card-number").fill("4242424242424242")
+    page.get_by_test_id("card-expiry").fill("12/30")
+    page.get_by_test_id("card-cvv").fill("123")
 
-    expected = card_case["expected"]
-
-    # Отдельный случай: истек срок действия карты > Кнопка оплаты неактивна, оплата невозможна
-    if expected == "expired":
-        pay_button = page.get_by_test_id("pay-button")
-        expect(pay_button).to_be_disabled(timeout=3000)
-        print(
-            f"\n[Тест: {card_case['name']}] Приоритет: {card_case['priority']}, Критичность: {card_case['critical']}"
-        )
-        return
-    # Для остальных кейсов > Кнопка оплаты будет доступна
     pay_button = page.get_by_test_id("pay-button")
     expect(pay_button).to_be_enabled(timeout=5000)
     pay_button.click()
 
-    # Проверяем оставшиеся случаи
-    if expected == "success":
-        success_title = page.locator("text=Успешно!")
-        expect(success_title).to_be_visible(timeout=5000)
-        ok_button = page.locator("button:has-text('Отлично!')")
-        expect(ok_button).to_be_visible()
-    elif expected == "insufficient_funds":
-        error = page.get_by_test_id("card-errors")
-        expect(error).to_be_visible()
-        expect(error).to_have_text("Недостаточно средств на карте")
-    elif expected == "declined":
-        error = page.get_by_test_id("card-errors")
-        expect(error).to_be_visible()
-        expect(error).to_have_text("Карта отклонена. Попробуйте другую карту")
-    elif expected == "cvv_error":
-        error = page.get_by_test_id("card-errors")
-        expect(error).to_be_visible()
-        expect(error).to_have_text("Ошибка обработки платежа. Попробуйте позже")
-    else:
-        pytest.fail(f"Неизвестный ожидаемый результат: {expected}")
+    success_title = page.locator("text=Успешно!")
+    expect(success_title).to_be_visible(timeout=5000)
+    ok_button = page.locator("button:has-text('Отлично!')")
+    expect(ok_button).to_be_visible()
 
-    print(
-        f"\n[Тест: {card_case['name']}] Приоритет: {card_case['priority']}, Критичность: {card_case['critical']}"
-    )
+
+# 4.2 Проблемы с оплатой
+@pytest.mark.parametrize(
+    "card_number, expiry, cvv, expected_error_text",
+    [
+        ("4000000000009995", "12/30", "123", "Недостаточно средств на карте"),
+        (
+            "4000000000000002",
+            "12/30",
+            "123",
+            "Карта отклонена. Попробуйте другую карту",
+        ),
+        (
+            "4000000000000119",
+            "12/30",
+            "999",
+            "Ошибка обработки платежа. Попробуйте позже",
+        ),
+    ],
+    ids=["insufficient_funds", "declined", "cvv_error"],
+)
+def test_payment_errors(
+    page: Page, card_number: str, expiry: str, cvv: str, expected_error_text: str
+) -> None:
+    page.get_by_test_id("tariff-premium").click()
+    page.get_by_test_id("period-3").click()
+
+    page.get_by_test_id("card-number").fill(card_number)
+    page.get_by_test_id("card-expiry").fill(expiry)
+    page.get_by_test_id("card-cvv").fill(cvv)
+
+    pay_button = page.get_by_test_id("pay-button")
+    expect(pay_button).to_be_enabled(timeout=5000)
+    pay_button.click()
+
+    error = page.get_by_test_id("card-errors")
+    expect(error).to_be_visible(timeout=3000)
+    expect(error).to_have_text(expected_error_text)
+
+
+# 4.3 Истек срок действия карты > Кнопка оплаты неактивна, оплата невозможна
+def test_expired_card_disables_pay_button(page: Page) -> None:
+    page.get_by_test_id("tariff-premium").click()
+    page.get_by_test_id("period-3").click()
+
+    page.get_by_test_id("card-number").fill("4000000000000069")
+    page.get_by_test_id("card-expiry").fill("12/20")
+    page.get_by_test_id("card-cvv").fill("123")
+
+    pay_button = page.get_by_test_id("pay-button")
+    expect(pay_button).to_be_disabled(timeout=3000)
