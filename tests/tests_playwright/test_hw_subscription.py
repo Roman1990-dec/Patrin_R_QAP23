@@ -10,47 +10,42 @@ def page(page: Page) -> Page:
 
 
 # 1. Проверка открытия формы и главных элементов
-
-
-def test_page_elements_visible(page: Page) -> None:
-    # Заголовок StreamVibe присутствует
+#Проверка заголовка
+def test_streamvibe_header_visible(page: Page) -> None:
     expect(page.locator("text=StreamVibe").first).to_be_visible()
 
-    # Есть кнопки выбора периода подписки и текст на них верный
-    periods = [
-        ("period-1", "1 месяц"),
-        ("period-3", "3 месяца"),
-        ("period-12", "12 месяцев"),
-    ]
-    for test_id, expected_text in periods:
+# Есть кнопки выбора периода подписки и текст на них верный
+@pytest.mark.parametrize("test_id, expected_text",
+        [
+            ("period-1", "1 месяц"),
+            ("period-3", "3 месяца"),
+            ("period-12", "12 месяцев"),
+        ],
+    )
+def test_period_button_visible(page: Page, test_id: str, expected_text: str) -> None:
         button = page.get_by_test_id(test_id)
         expect(button).to_be_visible()
         expect(button.locator(".period-name")).to_have_text(expected_text)
 
-    # Есть кнопки выбора тарифа и текст на них верный
-    tariffs = [
-        ("tariff-basic", "Базовый"),
-        ("tariff-premium", "Премиум"),
-        ("tariff-family", "Семейный"),
-    ]
-    for test_id, expected_text in tariffs:
-        tariff_card = page.get_by_test_id(test_id)
-        expect(tariff_card).to_be_visible()
-        expect(tariff_card.locator(".tariff-name")).to_have_text(expected_text)
+@pytest.mark.parametrize("test_id, expected_text", [
+    ("tariff-basic", "Базовый"),
+    ("tariff-premium", "Премиум"),
+    ("tariff-family", "Семейный"),
+])
+def test_tariff_card_visible(page: Page, test_id: str, expected_text: str) -> None:
+    tariff_card = page.get_by_test_id(test_id)
+    expect(tariff_card).to_be_visible()
+    expect(tariff_card.locator(".tariff-name")).to_have_text(expected_text)
 
-    # Проверка формы ввода карты (поле для номера)
-    expect(page.locator("[data-testid='card-number']")).to_be_visible()
+# Проверка формы ввода карты (поле для номера)
+def test_card_number_field_visible(page: Page) -> None:
+        expect(page.locator("[data-testid='card-number']")).to_be_visible()
 
-    # Проверка кнопки подключения=оплаты
-    expect(
-        page.locator(
-            "[data-testid='pay-button'] span.pay-btn-text:has-text('Подключить за')"
-        )
-    ).to_be_visible()
-
+# Проверка кнопки подключения=оплаты
+def test_pay_button_visible(page: Page) -> None:
+    expect(page.locator("[data-testid='pay-button'] span.pay-btn-text:has-text('Подключить за')")).to_be_visible()
 
 # 2. Проверка валидных промокодов
-
 
 @pytest.mark.parametrize(
     "promocode, expected_message",
